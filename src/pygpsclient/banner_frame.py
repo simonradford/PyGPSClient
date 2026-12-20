@@ -21,9 +21,10 @@ from pynmeagps.nmeahelpers import latlon2dmm, latlon2dms, llh2ecef
 try:
     import utm
     from utm.error import OutOfRangeError as UTMOutOfRangeError
-    utm_available = True
-except ImportError:
-    utm_available = False
+
+    UTM_AVAILABLE = True
+except (ImportError, ModuleNotFoundError):
+    UTM_AVAILABLE = False
 
 from pygpsclient.globals import (
     BGCOL,
@@ -463,7 +464,6 @@ class BannerFrame(Frame):
         lhae = _("separation:") if self._sep else _("height above ellipsoid:")
         self._lbl_lhae["text"] = lhae
         alt_u = "ft" if units in (UI, UIK) else "m"
-        # lat = +88
 
         try:
             if pos_format == ECEF:
@@ -476,30 +476,20 @@ class BannerFrame(Frame):
                 self._lbl_lat["text"] = f"{x:.4f}"
                 self._lbl_lon["text"] = f"{y:.4f}"
                 self._lbl_hmsl["text"] = f"{z:.4f}"
-            elif utm_available and pos_format == UTM:
-                utm_u = "ft" if units in (UI, UIK) else "m"
+            elif UTM_AVAILABLE and pos_format == UTM:
                 if units in (UI, UIK):
                     hmsl, hae = (m2ft(n) for n in (hmsl, hae))
-                self._lbl_llat["text"] = "utm:"
+                self._lbl_llat["text"] = _("utm:")
                 self._lbl_llon["text"] = ""
                 try:
                     utm_c = utm.from_latlon(lat, lon)
-                    utm_N = utm_c[1]
-                    utm_E = utm_c[0]
-                    if units in (UI, UIK):
-                        utm_E, utm_N = (m2ft(n) for n in (utm_E, utm_N))
                     # UTM zone code (number and letter)
-                    self._lbl_lat["text"] = (
-                        f"{utm_c[2]}{utm_c[3]}  {utm_N:.2f} {utm_u}N"
-                    )
-                    self._lbl_lon["text"] = f"{utm_E:.2f} {utm_u}E"
-                    # self._lbl_lon["text"] = ""
+                    self._lbl_lat["text"] = f"{utm_c[2]}{utm_c[3]}  {utm_c[1]:.2f} mN"
+                    self._lbl_lon["text"] = f"{utm_c[0]:.2f} mE"
                     self._lbl_hmsl["text"] = f"{hmsl:.4f} {alt_u}"
                 except UTMOutOfRangeError:
-                    # self._lbl_llat["text"] = "UTM out of range"
-                    # self._lbl_llon["text"] = ""
-                    self._lbl_lat["text"] = "out of range"
-                    self._lbl_lon["text"] = "NA"
+                    self._lbl_lat["text"] = _("out of range")
+                    self._lbl_lon["text"] = NA
                     self._lbl_hmsl["text"] = NA
                     self._lbl_hae["text"] = NA
             else:
