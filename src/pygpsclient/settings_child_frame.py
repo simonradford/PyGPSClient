@@ -43,9 +43,9 @@ from PIL import Image, ImageTk
 try:
     import utm
     from utm.error import OutOfRangeError as UTMOutOfRangeError
-    utm_available = True
-except ImportError:
-    utm_available = False
+    UTM_AVAILABLE = True
+except (ImportError, ModuleNotFoundError):
+    UTM_AVAILABLE = False
 
 from pygpsclient.globals import (
     BPSRATES,
@@ -300,7 +300,7 @@ class SettingsChildFrame(Frame):
         self._spn_format = Spinbox(
             self._frm_options,
             values=(
-                (DDD, DMS, DMM, ECEF, UTM) if utm_available else (DDD, DMS, DMM, ECEF)
+                (DDD, DMS, DMM, ECEF, UTM) if UTM_AVAILABLE else (DDD, DMS, DMM, ECEF)
             ),
             width=6,
             state=READONLY,
