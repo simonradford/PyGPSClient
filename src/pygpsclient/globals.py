@@ -327,6 +327,7 @@ UBXSIMULATOR = "ubxsimulator"
 UNICORE_UM980 = "Unicore UM9* Series"
 UNDO = "UNDO"
 UTF8 = "utf-8"
+UTM = "UTM"
 VALBLANK = 1
 VALNONBLANK = 2
 VALNONSPACE = 3

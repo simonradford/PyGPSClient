@@ -18,6 +18,13 @@ from tkinter import NE, NW, SUNKEN, Button, Frame, Label, N, Tk, W
 from PIL import Image, ImageTk
 from pynmeagps.nmeahelpers import latlon2dmm, latlon2dms, llh2ecef
 
+try:
+    import utm
+    from utm.error import OutOfRangeError as UTMOutOfRangeError
+    utm_available = True
+except ImportError:
+    utm_available = False
+
 from pygpsclient.globals import (
     BGCOL,
     CLICK_CURSOR,
@@ -48,6 +55,7 @@ from pygpsclient.globals import (
     UI,
     UIK,
     UMK,
+    UTM,
     _,
 )
 from pygpsclient.helpers import (
@@ -441,7 +449,7 @@ class BannerFrame(Frame):
         """
         Update position.
 
-        :param str pos_format: position display format as string (DMS, DMM, DDD, ECEF)
+        :param str pos_format: position display format as string (DMS, DMM, DDD, ECEF, UTM)
         :param str units: distance units as string (UMM, UMK, UI, UIK)
         """
 
@@ -455,6 +463,7 @@ class BannerFrame(Frame):
         lhae = _("separation:") if self._sep else _("height above ellipsoid:")
         self._lbl_lhae["text"] = lhae
         alt_u = "ft" if units in (UI, UIK) else "m"
+        # lat = +88
 
         try:
             if pos_format == ECEF:
@@ -467,6 +476,32 @@ class BannerFrame(Frame):
                 self._lbl_lat["text"] = f"{x:.4f}"
                 self._lbl_lon["text"] = f"{y:.4f}"
                 self._lbl_hmsl["text"] = f"{z:.4f}"
+            elif utm_available and pos_format == UTM:
+                utm_u = "ft" if units in (UI, UIK) else "m"
+                if units in (UI, UIK):
+                    hmsl, hae = (m2ft(n) for n in (hmsl, hae))
+                self._lbl_llat["text"] = "utm:"
+                self._lbl_llon["text"] = ""
+                try:
+                    utm_c = utm.from_latlon(lat, lon)
+                    utm_N = utm_c[1]
+                    utm_E = utm_c[0]
+                    if units in (UI, UIK):
+                        utm_E, utm_N = (m2ft(n) for n in (utm_E, utm_N))
+                    # UTM zone code (number and letter)
+                    self._lbl_lat["text"] = (
+                        f"{utm_c[2]}{utm_c[3]}  {utm_N:.2f} {utm_u}N"
+                    )
+                    self._lbl_lon["text"] = f"{utm_E:.2f} {utm_u}E"
+                    # self._lbl_lon["text"] = ""
+                    self._lbl_hmsl["text"] = f"{hmsl:.4f} {alt_u}"
+                except UTMOutOfRangeError:
+                    # self._lbl_llat["text"] = "UTM out of range"
+                    # self._lbl_llon["text"] = ""
+                    self._lbl_lat["text"] = "out of range"
+                    self._lbl_lon["text"] = "NA"
+                    self._lbl_hmsl["text"] = NA
+                    self._lbl_hae["text"] = NA
             else:
                 deg_f = "<15"
                 if pos_format == DMS:

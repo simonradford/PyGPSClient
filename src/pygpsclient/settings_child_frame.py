@@ -40,6 +40,13 @@ from tkinter import (
 
 from PIL import Image, ImageTk
 
+try:
+    import utm
+    from utm.error import OutOfRangeError as UTMOutOfRangeError
+    utm_available = True
+except ImportError:
+    utm_available = False
+
 from pygpsclient.globals import (
     BPSRATES,
     CLICK_CURSOR,
@@ -87,6 +94,7 @@ from pygpsclient.globals import (
     UIK,
     UMK,
     UMM,
+    UTM,
     _,
 )
 from pygpsclient.serialconfig_frame import SerialConfigFrame
@@ -291,7 +299,9 @@ class SettingsChildFrame(Frame):
         self._lbl_format = Label(self._frm_options, text=_("Units"))
         self._spn_format = Spinbox(
             self._frm_options,
-            values=(DDD, DMS, DMM, ECEF),
+            values=(
+                (DDD, DMS, DMM, ECEF, UTM) if utm_available else (DDD, DMS, DMM, ECEF)
+            ),
             width=6,
             state=READONLY,
             wrap=True,
